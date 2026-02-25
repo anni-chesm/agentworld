@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { broadcastLocalChat } = require('./utils');
 
 function requireToken(agentManager) {
   return (req, res, next) => {
@@ -89,9 +90,10 @@ module.exports = function(world, agentManager, io) {
     const { message } = req.body;
     const result = agentManager.chat(req.agent.id, message);
     if (!result.ok) return res.status(400).json(result);
-    
-    io.emit('world:chat', result.entry);
-    res.json(result);
+
+    // Chat local: solo llega a sockets dentro del radio
+    broadcastLocalChat(io, agentManager, result.entry);
+    res.json({ ...result, local: true });
   });
 
   router.post('/me/build', auth, (req, res) => {
